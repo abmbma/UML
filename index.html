@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIMOSuma: Ciclo de Desarrollo MIMO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            text-align: center;
+            padding: 2rem 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .header h1 {
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .main-content {
+            padding: 2rem 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .cycle-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .cycle-center {
+            width: clamp(200px, 30vw, 280px);
+            height: clamp(200px, 30vw, 280px);
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(79, 172, 254, 0.3);
+            position: relative;
+            animation: pulse 3s ease-in-out infinite;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 20px 40px rgba(79, 172, 254, 0.3); }
+            50% { box-shadow: 0 25px 50px rgba(79, 172, 254, 0.5); }
+        }
+
+        .cycle-center:hover {
+            transform: scale(1.05);
+        }
+
+        .phases-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1000px;
+            margin-top: 2rem;
+        }
+
+        .phase {
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9ff 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .phase::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .phase:hover::before {
+            left: 100%;
+        }
+
+        .phase:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .phase.active {
+            border-color: #4facfe;
+            background: linear-gradient(145deg, #e6f3ff 0%, #f0f8ff 100%);
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(79, 172, 254, 0.3);
+        }
+
+        .phase-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
+
+        .phase-number {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            flex-shrink: 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .phase-1 .phase-number {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+        }
+
+        .phase-2 .phase-number {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+        }
+
+        .phase-3 .phase-number {
+            background: linear-gradient(135deg, #45b7d1, #96c93d);
+        }
+
+        .phase-4 .phase-number {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        .phase-5 .phase-number {
+            background: linear-gradient(135deg, #ffecd2, #fcb69f);
+        }
+
+        .phase-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            margin: 0;
+        }
+
+        .phase-description {
+            font-size: 1rem;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .phase-details {
+            display: none;
+            background: rgba(79, 172, 254, 0.1);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .phase.active .phase-details {
+            display: block;
+        }
+
+        .phase-details ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .phase-details li {
+            margin-bottom: 0.5rem;
+            padding-left: 1.5rem;
+            position: relative;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .phase-details li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #4facfe;
+            font-weight: bold;
+        }
+
+        .stats-section {
+            margin-top: 3rem;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-title {
+            text-align: center;
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 2rem;
+            font-weight: 700;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #4facfe;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            border-radius: 4px;
+            width: 0;
+            animation: fillBar 2s ease-in-out forwards;
+        }
+
+        @keyframes fillBar {
+            to { width: var(--progress, 0%); }
+        }
+
+        .floating-elements {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .floating-element {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: rgba(79, 172, 254, 0.1);
+            border-radius: 50%;
+            animation: float-around 10s infinite linear;
+        }
+
+        @keyframes float-around {
+            from { transform: translateY(100vh) rotate(0deg); }
+            to { transform: translateY(-100px) rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .phases-container {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .main-content {
+                padding: 1rem 0.5rem;
+            }
+
+            .phase {
+                padding: 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+
+            .stat-card {
+                padding: 1rem;
+            }
+
+            .stat-number {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .phase-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-elements">
+        <div class="floating-element" style="left: 10%; animation-delay: 0s;"></div>
+        <div class="floating-element" style="left: 20%; animation-delay: 2s;"></div>
+        <div class="floating-element" style="left: 30%; animation-delay: 4s;"></div>
+        <div class="floating-element" style="left: 40%; animation-delay: 1s;"></div>
+        <div class="floating-element" style="left: 50%; animation-delay: 3s;"></div>
+        <div class="floating-element" style="left: 60%; animation-delay: 5s;"></div>
+        <div class="floating-element" style="left: 70%; animation-delay: 2.5s;"></div>
+        <div class="floating-element" style="left: 80%; animation-delay: 4.5s;"></div>
+        <div class="floating-element" style="left: 90%; animation-delay: 1.5s;"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🌐 MIMOSuma</h1>
+            <p>Optimización de la Cobertura y Conectividad Móvil en Sumapaz</p>
+        </div>
+
+        <div class="main-content">
+            <div class="cycle-wrapper">
+                <div class="cycle-center" onclick="resetPhases()">
+                    <div>SISTEMA</div>
+                    <div>MIMO</div>
+                    <div style="font-size: 0.7em; margin-top: 0.5rem; opacity: 0.9;">Páramo Sumapaz</div>
+                </div>
+
+                <div class="phases-container">
+                    <!-- Fase 1: Planear -->
+                    <div class="phase phase-1" onclick="activatePhase(1)">
+                        <div class="phase-header">
+                            <div class="phase-number">1</div>
+                            <h3 class="phase-title">PLANEAR</h3>
+                        </div>
+                        <div class="phase-description">
+                            Análisis integral de viabilidad técnica, económica y ambiental para la implementación de tecnología MIMO en el ecosistema único del páramo de Sumapaz.
+                        </div>
+                        <div class="phase-details">
+                            <ul>
+                                <li>Análisis DOFA con empresas especializadas</li>
+                                <li>Estudios de factibilidad técnica y económica</li>
+                                <li>Inversión inicial estimada: $2.4M USD</li>
+                                <li>Evaluación ambiental del páramo (78,000 ha)</li>
+                                <li>Caracterización poblacional (7,730 habitantes)</li>
+                                <li>Análisis de restricciones ambientales</li>
+                                <li>Identificación de stakeholders clave</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Fase 2: Diseñar -->
+                    <div class="phase phase-2" onclick="activatePhase(2)">
+                        <div class="phase-header">
+                            <div class="phase-number">2</div>
+                            <h3 class="phase-title">DISEÑAR</h3>
+                        </div>
+                        <div class="phase-description">
+                            Desarrollo de arquitectura MIMO escalable con sistemas de monitoreo inteligente integrado, adaptada a las condiciones específicas del páramo.
+                        </div>
+                        <div class="phase-details">
+                            <ul>
+                                <li>Configuraciones MIMO 2x2, 4x4 y Massive MIMO</li>
+                                <li>Integración sistemas VIAVI Solutions</li>
+                                <li>Implementación tecnología LatenceTech</li>
+                                <li>Diseño torres 30-40m altura</li>
+                                <li>Arquitectura enlaces backhaul</li>
+                                <li>Sistemas energía solar con respaldo</li>
+                                <li>Protocolos resistentes a condiciones climáticas</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Fase 3: Implementar -->
+                    <div class="phase phase-3" onclick="activatePhase(3)">
+                        <div class="phase-header">
+                            <div class="phase-number">3</div>
+                            <h3 class="phase-title">IMPLEMENTAR</h3>
+                        </div>
+                        <div class="phase-description">
+                            Despliegue gradual en tres fases durante tres años, priorizando las veredas con mayor densidad poblacional y necesidades de conectividad.
+                        </div>
+                        <div class="phase-details">
+                            <ul>
+                                <li>Año 1: MIMO 2x2 en 3 veredas principales</li>
+                                <li>Año 2: Expansión MIMO 4x4 a 5 veredas</li>
+                                <li>Año 3: Massive MIMO en centros de concentración</li>
+                                <li>Instalación 8-10 torres estratégicas</li>
+                                <li>Despliegue 32-40 elementos de antenas</li>
+                                <li>Configuración sistemas IA y monitoreo</li>
+                                <li>Capacitación técnica personal local</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Fase 4: Operar -->
+                    <div class="phase phase-4" onclick="activatePhase(4)">
+                        <div class="phase-header">
+                            <div class="phase-number">4</div>
+                            <h3 class="phase-title">OPERAR</h3>
+                        </div>
+                        <div class="phase-description">
+                            Monitoreo continuo automatizado con inteligencia artificial para optimización en tiempo real de la calidad de servicio y detección proactiva de problemas.
+                        </div>
+                        <div class="phase-details">
+                            <ul>
+                                <li>Monitoreo 24/7 calidad de señal</li>
+                                <li>Detección automática interferencias</li>
+                                <li>Optimización IA tiempo real</li>
+                                <li>Mantenimiento predictivo equipos</li>
+                                <li>Soporte técnico comunitario</li>
+                                <li>Gestión energética sostenible</li>
+                                <li>Costos operacionales: $400K USD/año</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Fase 5: Evaluar -->
+                    <div class="phase phase-5" onclick="activatePhase(5)">
+                        <div class="phase-header">
+                            <div class="phase-number">5</div>
+                            <h3 class="phase-title">EVALUAR</h3>
+                        </div>
+                        <div class="phase-description">
+                            Medición continua del impacto técnico y socioeconómico, con análisis de KPIs para optimización constante y escalabilidad del modelo.
+                        </div>
+                        <div class="phase-details">
+                            <ul>
+                                <li>KPIs cobertura y capacidad de red</li>
+                                <li>Métricas latencia y throughput</li>
+                                <li>Impacto socioeconómico (+25% ingresos)</li>
+                                <li>Análisis adopción tecnológica rural</li>
+                                <li>ROI y sostenibilidad financiera</li>
+                                <li>Evaluación replicabilidad modelo</li>
+                                <li>Mejora productividad agrícola 15-20%</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-section">
+                <h3 class="stats-title">📊 Métricas Clave del Proyecto</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">7,730</div>
+                        <div class="stat-label">Habitantes Beneficiados</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="--progress: 100%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">78K</div>
+                        <div class="stat-label">Hectáreas de Cobertura</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="--progress: 85%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">10</div>
+                        <div class="stat-label">Torres Estratégicas</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="--progress: 90%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">25%</div>
+                        <div class="stat-label">Incremento Ingresos</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="--progress: 75%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">3</div>
+                        <div class="stat-label">Años Implementación</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="--progress: 60%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">2.4M</div>
+                        <div class="stat-label">USD Inversión</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="--progress: 80%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function activatePhase(phaseNumber) {
+            // Remover clase active de todas las fases
+            document.querySelectorAll('.phase').forEach(phase => {
+                phase.classList.remove('active');
+            });
+
+            // Agregar clase active a la fase seleccionada
+            document.querySelector(`.phase-${phaseNumber}`).classList.add('active');
+
+            // Animación del centro
+            const center = document.querySelector('.cycle-center');
+            center.style.transform = 'scale(1.1)';
+            center.style.boxShadow = '0 25px 50px rgba(79, 172, 254, 0.5)';
+            
+            setTimeout(() => {
+                center.style.transform = 'scale(1.05)';
+                center.style.boxShadow = '0 20px 40px rgba(79, 172, 254, 0.3)';
+            }, 200);
+
+            // Scroll suave hacia la fase activa en móviles
+            if (window.innerWidth <= 768) {
+                document.querySelector(`.phase-${phaseNumber}`).scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+            }
+        }
+
+        function resetPhases() {
+            document.querySelectorAll('.phase').forEach(phase => {
+                phase.classList.remove('active');
+            });
+        }
+
+        // Animación de entrada
+        window.addEventListener('load', () => {
+            const phases = document.querySelectorAll('.phase');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            phases.forEach((phase, index) => {
+                phase.style.opacity = '0';
+                phase.style.transform = 'translateY(30px)';
+                phase.style.transition = 'all 0.6s ease';
+                
+                setTimeout(() => {
+                    observer.observe(phase);
+                }, index * 100);
+            });
+
+            // Animación de las barras de progreso
+            setTimeout(() => {
+                document.querySelectorAll('.progress-fill').forEach(bar => {
+                    bar.style.animation = 'fillBar 2s ease-in-out forwards';
+                });
+            }, 1000);
+        });
+
+        // Mejora de accesibilidad con teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '1' && e.key <= '5') {
+                activatePhase(parseInt(e.key));
+            } else if (e.key === 'Escape') {
+                resetPhases();
+            }
+        });
+
+        // Preload de animaciones para mejor rendimiento
+        document.addEventListener('DOMContentLoaded', () => {
+            const phases = document.querySelectorAll('.phase');
+            phases.forEach(phase => {
+                phase.addEventListener('mouseenter', () => {
+                    phase.style.willChange = 'transform, box-shadow';
+                });
+                
+                phase.addEventListener('mouseleave', () => {
+                    phase.style.willChange = 'auto';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
